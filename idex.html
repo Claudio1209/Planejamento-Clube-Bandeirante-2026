@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Caderno Digital Desbravadores 2026</title>
+
+  <!-- Tailwind CSS (via CDN para protótipo) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Icons -->
+  <script src="https://unpkg.com/feather-icons"></script>
+
+  <!-- jsPDF para exportar PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+    .card { box-shadow: 0 6px 24px rgba(15,23,42,0.08); }
+    .textarea { min-height: 100px; resize: vertical; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+  <div class="max-w-5xl mx-auto py-8 px-4">
+    <!-- Header -->
+    <header class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-2xl md:text-3xl font-extrabold">Caderno Digital — Desbravadores 2026</h1>
+        <p class="text-sm text-slate-500">Acesse online — salvar no navegador — exportar PDF/JSON</p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button id="themeBtn" class="px-3 py-2 rounded-lg border hover:bg-slate-100">Dark</button>
+        <a id="help" class="text-sm text-slate-500 hover:underline">Ajuda</a>
+      </div>
+    </header>
+
+    <main class="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <!-- Left: menu classes + dates -->
+      <aside class="md:col-span-1 space-y-4">
+        <div class="card bg-white p-4 rounded-xl">
+          <h3 class="font-semibold mb-2">Classes</h3>
+          <div id="classesList" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <div class="card bg-white p-4 rounded-xl">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold">Datas (Domingos)</h3>
+            <div class="flex gap-1">
+              <button id="prevDate" class="px-2 py-1 rounded border">◀</button>
+              <button id="nextDate" class="px-2 py-1 rounded border">▶</button>
+            </div>
+          </div>
+          <div id="currentDate" class="text-slate-700 font-medium"></div>
+          <div id="miniList" class="mt-3 text-sm text-slate-500"></div>
+        </div>
+
+        <div class="card bg-white p-4 rounded-xl">
+          <h3 class="font-semibold mb-2">Ações Rápidas</h3>
+          <div class="flex flex-col gap-2">
+            <button id="saveBtn" class="w-full px-3 py-2 rounded bg-blue-600 text-white">Salvar</button>
+            <button id="exportJson" class="w-full px-3 py-2 rounded border">Exportar JSON</button>
+            <button id="exportPdf" class="w-full px-3 py-2 rounded border">Exportar PDF</button>
+            <button id="clearFields" class="w-full px-3 py-2 rounded border text-red-600">Limpar campos</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right: Editor -->
+      <section class="md:col-span-3 space-y-6">
+        <div class="card bg-white p-6 rounded-2xl">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <div id="classBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800"></div>
+              <div id="dateLabel" class="text-slate-600 text-sm mt-1"></div>
+            </div>
+
+            <div class="text-right text-sm text-slate-500">
+              <div id="savedIndicator">Último salvamento: —</div>
+              <div id="autosave" class="text-emerald-600 hidden">Salvo!</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Atividade do Dia</label>
+              <textarea id="atividade" class="w-full border rounded-lg p-3 textarea" placeholder="Descreva a atividade..."></textarea>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Materiais Necessários</label>
+              <textarea id="materiais" class="w-full border rounded-lg p-3 textarea" placeholder="Materiais..."></textarea>
+            </div>
+
+            <div class="lg:col-span-2">
+              <label class="block text-sm font-medium text-slate-700 mb-1">Anotações do Conselheiro</label>
+              <textarea id="anotacoes" class="w-full border rounded-lg p-3 textarea" placeholder="Anotações gerais..."></textarea>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Presenças</label>
+              <textarea id="presencas" class="w-full border rounded-lg p-3 textarea" placeholder="Lista de presença ou observações..."></textarea>
+            </div>
+
+            <div class="flex items-end justify-end gap-2">
+              <button id="saveQuick" class="px-4 py-2 rounded bg-green-600 text-white">Salvar rápido</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timeline / mensal summary -->
+        <div class="card bg-white p-4 rounded-xl">
+          <h3 class="font-semibold mb-2">Resumo Mensal (gerado)</h3>
+          <div id="monthlySummary" class="text-sm text-slate-600">Nenhum resumo gerado.</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="mt-8 text-center text-sm text-slate-500">
+      Criado para o Clube de Desbravadores • Fev–Nov 2026 • Hospede no GitHub Pages / Netlify
+    </footer>
+  </div>
+
+  <script>
+    // ---------- Helpers ----------
+    const CLASSES = ["Amigo","Companheiro","Pesquisador","Pioneiro","Excursionista","Guia"];
+
+    function gerarDomingos2026() {
+      const datas = [];
+      const start = new Date(2026,1,1); // fevereiro = 1
+      const end = new Date(2026,10,30); // novembro = 10, dia 30 é seguro
+      let cur = new Date(start);
+      // ir para o primeiro domingo
+      while (cur.getDay() !== 0) cur.setDate(cur.getDate()+1);
+      while (cur <= end) {
+        datas.push(new Date(cur));
+        cur.setDate(cur.getDate()+7);
+      }
+      return datas;
+    }
+
+    const domingos = gerarDomingos2026();
+    let paginaIdx = 0;
+    let classeIdx = 0;
+
+    // ---------- UI refs ----------
+    const classesList = document.getElementById("classesList");
+    const currentDateEl = document.getElementById("currentDate");
+    const miniList = document.getElementById("miniList");
+    const dateLabel = document.getElementById("dateLabel");
+    const classBadge = document.getElementById("classBadge");
+    const atividadeEl = document.getElementById("atividade");
+    const materiaisEl = document.getElementById("materiais");
+    const anotacoesEl = document.getElementById("anotacoes");
+    const presencasEl = document.getElementById("presencas");
+    const savedIndicator = document.getElementById("savedIndicator");
+    const autosave = document.getElementById("autosave");
+
+    // ---------- Build Classes menu ----------
+    function renderClasses() {
+      classesList.innerHTML = "";
+      CLASSES.forEach((c, i) => {
+        const btn = document.createElement("button");
+        btn.className = "px-3 py-2 rounded-lg text-sm border hover:bg-slate-50";
+        if (i===classeIdx) btn.classList.add("bg-slate-100","font-semibold");
+        btn.textContent = c;
+        btn.onclick = () => { classeIdx = i; renderAll(); };
+        classesList.appendChild(btn);
+      });
+    }
+
+    // ---------- Render dates ----------
+    function formatDate(d) {
+      return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+    }
+    function formatMonthName(d) {
+      return d.toLocaleDateString("pt-BR", { month: "long" });
+    }
+
+    function renderDates() {
+      currentDateEl.textContent = formatDate(domingos[paginaIdx]);
+      dateLabel.textContent = `${formatDate(domingos[paginaIdx])} — ${formatMonthName(domingos[paginaIdx])}`;
+      // mini list: próximo 3 domingos
+      const slice = domingos.slice(paginaIdx, paginaIdx+6).map(d => formatDate(d)).join(" • ");
+      miniList.textContent = slice;
+    }
+
+    // ---------- Storage helpers ----------
+    function storageKey(classe, d) {
+      return `caderno_${classe}_${d.toISOString().slice(0,10)}`;
+    }
+
+    function loadEntry() {
+      const key = storageKey(CLASSES[classeIdx], domingos[paginaIdx]);
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        try { return JSON.parse(raw); } catch(e){ return null; }
+      }
+      return null;
+    }
+
+    function saveEntry(data) {
+      const key = storageKey(CLASSES[classeIdx], domingos[paginaIdx]);
+      localStorage.setItem(key, JSON.stringify(data));
+      const t = new Date().toLocaleString();
+      savedIndicator.textContent = `Último salvamento: ${t}`;
+      autosave.classList.remove("hidden");
+      setTimeout(()=> autosave.classList.add("hidden"), 900);
+    }
+
+    function exportJSON() {
+      const data = loadEntry() || {};
+      const filename = `${CLASSES[classeIdx]}_${domingos[paginaIdx].toISOString().slice(0,10)}.json`;
+      const blob = new Blob([JSON.stringify(data, null, 2)], {type: "application/json;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function exportPDF() {
+      // usa jsPDF
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+      const title = `Caderno - ${CLASSES[classeIdx]} - ${formatDate(domingos[paginaIdx])}`;
+      doc.setFontSize(16);
+      doc.text(title, 40, 50);
+      doc.setFontSize(12);
+      let y = 80;
+      const entry = loadEntry() || {atividade:"", materiais:"", anotacoes:"", presencas:""};
+      const lines = [
+        {h:"Atividade do Dia", t: entry.atividade},
+        {h:"Materiais Necessários", t: entry.materiais},
+        {h:"Anotações do Conselheiro", t: entry.anotacoes},
+        {h:"Presenças", t: entry.presencas},
+      ];
+      lines.forEach(section => {
+        doc.setFontSize(13); doc.text(section.h, 40, y); y += 18;
+        doc.setFontSize(11);
+        const split = doc.splitTextToSize(section.t || "-", 520);
+        doc.text(split, 40, y); y += (split.length * 14) + 12;
+        if (y > 700) { doc.addPage(); y = 40; }
+      });
+      doc.save(`${CLASSES[classeIdx]}_${domingos[paginaIdx].toISOString().slice(0,10)}.pdf`);
+    }
+
+    // ---------- UI actions ----------
+    document.getElementById("prevDate").onclick = () => { paginaIdx = (paginaIdx - 1 + domingos.length) % domingos.length; renderAll(); };
+    document.getElementById("nextDate").onclick = () => { paginaIdx = (paginaIdx + 1) % domingos.length; renderAll(); };
+    document.getElementById("saveBtn").onclick = () => {
+      const data = {
+        atividade: atividadeEl.value.trim(),
+        materiais: materiaisEl.value.trim(),
+        anotacoes: anotacoesEl.value.trim(),
+        presencas: presencasEl.value.trim()
+      };
+      saveEntry(data);
+      alert("Salvo localmente no navegador.");
+    };
+    document.getElementById("saveQuick").onclick = () => document.getElementById("saveBtn").click();
+    document.getElementById("exportJson").onclick = exportJSON;
+    document.getElementById("exportPdf").onclick = exportPDF;
+    document.getElementById("clearFields").onclick = () => {
+      if (!confirm("Limpar campos atuais? Isso não removerá arquivos já salvos.")) return;
+      atividadeEl.value = ""; materiaisEl.value = ""; anotacoesEl.value = ""; presencasEl.value = "";
+    };
+
+    // Theme toggle
+    const themeBtn = document.getElementById("themeBtn");
+    let dark = false;
+    themeBtn.onclick = () => {
+      dark = !dark;
+      if (dark) {
+        document.documentElement.classList.add('dark');
+        document.body.classList.add('bg-slate-900','text-slate-200');
+        document.body.classList.remove('bg-slate-50','text-slate-900');
+        themeBtn.textContent = 'Light';
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.body.classList.add('bg-slate-50','text-slate-900');
+        document.body.classList.remove('bg-slate-900','text-slate-200');
+        themeBtn.textContent = 'Dark';
+      }
+    };
+
+    // Load current into fields
+    function populateFields() {
+      const entry = loadEntry();
+      atividadeEl.value = entry?.atividade || "";
+      materiaisEl.value = entry?.materiais || "";
+      anotacoesEl.value = entry?.anotacoes || "";
+      presencasEl.value = entry?.presencas || "";
+    }
+
+    function renderAll() {
+      renderClasses();
+      renderDates();
+      classBadge.textContent = CLASSES[classeIdx];
+      populateFields();
+    }
+
+    // Autosave every 30s (local only)
+    setInterval(() => {
+      const data = {
+        atividade: atividadeEl.value.trim(),
+        materiais: materiaisEl.value.trim(),
+        anotacoes: anotacoesEl.value.trim(),
+        presencas: presencasEl.value.trim()
+      };
+      saveEntry(data);
+    }, 30000);
+
+    // Inicializar
+    renderAll();
+
+    // Feather icons
+    feather.replace();
+  </script>
+</body>
+</html>
